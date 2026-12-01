@@ -19,7 +19,7 @@ const TYPES = {
 };
 const COMPRESSIBLE = new Set(['.html', '.css', '.js', '.json', '.webmanifest', '.xml', '.txt', '.svg']);
 // Never serve server files, dotfiles (.git, .htaccess …) or the design sources.
-const BLOCKED = /(^|\/)(\.|node_modules\/|server\.js$|package(-lock)?\.json$|assets\/src\/)/;
+const BLOCKED = /(^|\/)(\.|node_modules\/|server\.js$|package(-lock)?\.json$|assets\/src\/|templates\/|AUDIT\.md$|README\.md$)/;
 
 const cache = new Map(); // path -> { mtime, raw, br, gz }
 
@@ -79,8 +79,85 @@ function send(req, res, file, status) {
   res.end(req.method === 'HEAD' ? undefined : body);
 }
 
+// ---------- Contact form → email (Resend API). Disabled until RESEND_API_KEY is set. ----------
+// Env: RESEND_API_KEY (required to enable), CONTACT_TO (default hello@rajpaik.com),
+//      CONTACT_FROM (a sender on a domain verified in Resend, e.g. "Raj Paik Website <website@rajpaik.com>")
+const CONTACT = {
+  key: process.env.RESEND_API_KEY || "",
+  to: process.env.CONTACT_TO || "hello@rajpaik.com",
+  from: process.env.CONTACT_FROM || "Raj Paik Website <website@rajpaik.com>"
+};
+const hits = new Map(); // ip -> [timestamps], simple rate limit: 5 per 10 minutes
+function limited(ip) {
+  const now = Date.now(), win = 10 * 60 * 1000;
+  const list = (hits.get(ip) || []).filter((t) => now - t < win);
+  list.push(now); hits.set(ip, list);
+  if (hits.size > 5000) hits.clear();
+  return list.length > 5;
+}
+function json(res, status, obj) {
+  const body = JSON.stringify(obj);
+  res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "Content-Length": Buffer.byteLength(body), "X-Content-Type-Options": "nosniff" });
+  res.end(body);
+}
+function readBody(req, max) {
+  return new Promise((resolve, reject) => {
+    let size = 0; const chunks = [];
+    req.on("data", (c) => { size += c.length; if (size > max) { reject(new Error("too_large")); req.destroy(); } else chunks.push(c); });
+    req.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
+    req.on("error", reject);
+  });
+}
+async function handleContact(req, res) {
+  if (req.method === "GET" && req.url.split("?")[0] === "/api/contact/status") return json(res, 200, { enabled: !!CONTACT.key });
+  if (req.method !== "POST") return json(res, 405, { error: "Method not allowed." });
+  if (!CONTACT.key) return json(res, 503, { error: "The contact form is not available right now. Please email hello@rajpaik.com." });
+  const ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
+  if (limited(ip)) return json(res, 429, { error: "Too many messages. Please try again later." });
+  let d;
+  try { d = JSON.parse(await readBody(req, 16 * 1024)); } catch (e) { return json(res, 400, { error: "Invalid request." }); }
+  const clean = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "").trim().slice(0, n);
+  const f = { name: clean(d.name, 100), email: clean(d.email, 200), company: clean(d.company, 120), subject: clean(d.subject, 150).replace(/[\r\n]+/g, " "), message: clean(d.message, 5000) };
+  // Spam traps: hidden "website" field filled, or submitted faster than a person could type. Quietly accept, send nothing.
+  if (clean(d.website, 200) || Number(d.elapsed) < 3000) return json(res, 200, { ok: true });
+  if (!f.name || !f.email || !f.subject || !f.message) return json(res, 422, { error: "Please fill in all required fields." });
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email)) return json(res, 422, { error: "Please enter a valid email address." });
+  try {
+    const r = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + CONTACT.key, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        from: CONTACT.from, to: [CONTACT.to], reply_to: f.email,
+        subject: "Website enquiry: " + f.subject,
+        text: "Name: " + f.name + "\nEmail: " + f.email + "\nCompany: " + (f.company || "-") + "\n\n" + f.message + "\n\n- Sent from the contact form on rajpaik.com"
+      })
+    });
+    if (!r.ok) { console.error("Resend error", r.status, await r.text().catch(() => "")); return json(res, 502, { error: "The message could not be sent. Please email hello@rajpaik.com directly." }); }
+    return json(res, 200, { ok: true });
+  } catch (e) {
+    console.error("Contact send failed", e);
+    return json(res, 502, { error: "The message could not be sent. Please email hello@rajpaik.com directly." });
+  }
+}
+
+// Clean URLs → existing pages (no duplicate content: these redirect, they do not serve copies)
+const REDIRECTS = {
+  "/ventures": "/#ventures", "/media": "/#media", "/contact": "/#contact", "/home": "/",
+  "/ventures/admire-furniture": "/admire.html", "/ventures/admire": "/admire.html", "/admire": "/admire.html",
+  "/ventures/digital-monarchy": "/digital-monarchy.html", "/digital-monarchy": "/digital-monarchy.html",
+  "/about": "/about.html", "/insights": "/insights.html", "/privacy": "/privacy.html"
+};
+
 http.createServer((req, res) => {
-  if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, { Allow: 'GET, HEAD' }); return res.end(); }
+  const host = String(req.headers.host || "");
+  const https = req.headers["x-forwarded-proto"] === "https";
+  if (https) res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  // One canonical host: www.rajpaik.com → rajpaik.com
+  if (/^www\.rajpaik\.com(:\d+)?$/i.test(host)) { res.writeHead(301, { Location: "https://rajpaik.com" + req.url }); return res.end(); }
+  if (req.url.startsWith("/api/contact")) return void handleContact(req, res).catch((e) => { console.error(e); if (!res.headersSent) json(res, 500, { error: "Server error." }); });
+  const bare = req.url.split("?")[0].replace(/\/+$/, "") || "/";
+  if (REDIRECTS[bare] && bare !== "/") { res.writeHead(301, { Location: REDIRECTS[bare] }); return res.end(); }
+  if (req.method !== "GET" && req.method !== "HEAD") { res.writeHead(405, { Allow: "GET, HEAD" }); return res.end(); }
   try {
     const file = resolve(req.url);
     if (file) return send(req, res, file, 200);

@@ -40,10 +40,8 @@
     var floors = Array.prototype.slice.call(scene.querySelectorAll('.floor')).reverse();
     var intro = scene.querySelector('.build-intro');
     var outro = scene.querySelector('.build-outro');
-    var meterNum = scene.querySelector('.build-meter b');
+    var steps = Array.prototype.slice.call(scene.querySelectorAll('.build-steps li'));
     var meterBar = scene.querySelector('.build-meter i');
-    var phaseLbl = scene.querySelector('.build-phase');
-    var coords = scene.querySelector('.build-coords');
 
     /* --- Image mosaic ---
        The backdrop is a grid of empty "blueprint cells". At each stage
@@ -242,7 +240,6 @@
     var finalLayer = scene.querySelector('.build-final');
     var finalImg = finalLayer.querySelector('.build-final-img');
 
-    var labels = ['Blueprint', 'Foundation', 'Structure', 'Future', 'Complete'];
     var vh = window.innerHeight, top = 0, span = 1, ticking = false, lastPct = -1;
 
     function measure() {
@@ -311,10 +308,9 @@
       var pct = Math.round(seg(p, 0.02, 0.86) * 100);
       if (pct !== lastPct) {
         lastPct = pct;
-        meterNum.textContent = (pct < 10 ? '0' : '') + pct;
         meterBar.style.transform = 'scaleX(' + (pct / 100) + ')';
-        phaseLbl.textContent = labels[pct >= 100 ? 4 : pct >= 78 ? 3 : pct >= 64 ? 2 : pct >= 40 ? 1 : 0];
-        coords.textContent = 'X ' + String(Math.round(p * 1200)).padStart(4, '0') + '  ·  Y ' + String(Math.round(p * 800)).padStart(3, '0');
+        var stageIdx = pct >= 78 ? 3 : pct >= 64 ? 2 : pct >= 40 ? 1 : 0;
+        steps.forEach(function (s, i) { s.classList.toggle('on', i === stageIdx && pct < 100); s.classList.toggle('done', i < stageIdx || pct >= 100); });
       }
       scene.classList.toggle('is-complete', pct >= 100);
     }

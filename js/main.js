@@ -46,23 +46,30 @@
     reveals.forEach(function (el) { el.classList.add('in'); });
   }
 
-  /* Insights category filter */
+  /* Insights: category filter + search */
   var filters = document.querySelectorAll('.filter');
-  var posts = document.querySelectorAll('.post');
+  var items = document.querySelectorAll('.post, .topic');
   var empty = document.querySelector('.empty-state');
+  var search = document.querySelector('[data-topic-search]');
+  var activeCat = 'all';
+  function applyFilter() {
+    var q = search ? search.value.trim().toLowerCase() : '';
+    var shown = 0;
+    items.forEach(function (p) {
+      var match = (activeCat === 'all' || p.dataset.cat === activeCat) && (!q || p.textContent.toLowerCase().indexOf(q) !== -1);
+      p.hidden = !match;
+      if (match) shown++;
+    });
+    if (empty) empty.hidden = shown > 0;
+  }
   filters.forEach(function (btn) {
     btn.addEventListener('click', function () {
-      var cat = btn.dataset.filter;
+      activeCat = btn.dataset.filter;
       filters.forEach(function (b) { b.setAttribute('aria-pressed', String(b === btn)); });
-      var shown = 0;
-      posts.forEach(function (p) {
-        var match = cat === 'all' || p.dataset.cat === cat;
-        p.hidden = !match;
-        if (match) shown++;
-      });
-      if (empty) empty.style.display = shown ? 'none' : 'block';
+      applyFilter();
     });
   });
+  if (search) search.addEventListener('input', applyFilter);
 
   /* Copy email */
   document.querySelectorAll('[data-copy]').forEach(function (btn) {

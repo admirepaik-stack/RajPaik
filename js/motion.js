@@ -64,7 +64,7 @@ if (srow && 'IntersectionObserver' in window) {
     // the hero portrait is the page's Largest Contentful Paint — keep it visible from the first frame
     if (!s.closest('.bigger') && !s.closest('.hero-portrait')) s.classList.add('wipe');
   });
-  document.querySelectorAll('.timeline li, .focus li, .pillar, .post, .filters .filter, .media-empty > div').forEach(function (el) {
+  document.querySelectorAll('.timeline li, .journey li, .topic, .media-cats li, .focus li, .pillar, .post, .filters .filter, .media-empty > div').forEach(function (el) {
     var siblings = Array.prototype.indexOf.call(el.parentNode.children, el);
     el.style.setProperty('--si', siblings);
     el.classList.add('stagger');

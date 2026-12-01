@@ -35,3 +35,17 @@ AddType application/manifest+json .webmanifest
 
 # Branded error page (Netlify, Cloudflare Pages and GitHub Pages pick up 404.html automatically)
 ErrorDocument 404 /404.html
+
+# Canonical host and clean URLs (mirrors server.js, for Apache hosting)
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{HTTP_HOST} ^www\.rajpaik\.com$ [NC]
+  RewriteRule ^(.*)$ https://rajpaik.com/$1 [R=301,L]
+</IfModule>
+RedirectMatch 301 ^/ventures/?$ /#ventures
+RedirectMatch 301 ^/media/?$ /#media
+RedirectMatch 301 ^/contact/?$ /#contact
+RedirectMatch 301 ^/ventures/admire-furniture/?$ /admire.html
+RedirectMatch 301 ^/ventures/digital-monarchy/?$ /digital-monarchy.html
+RedirectMatch 301 ^/(about|insights|privacy)/?$ /$1.html
+RedirectMatch 404 ^/(templates|assets/src)/

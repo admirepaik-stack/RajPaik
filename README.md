@@ -60,3 +60,14 @@ The site is static, but it also ships with a zero-dependency Node server for hos
 - Start command: `npm start` (runs `server.js`). Listens on `0.0.0.0`, port `$PORT` or `3000`.
 - Serves brotli/gzip-compressed files, the same cache and security headers as `_headers`, and `404.html` for missing pages.
 - Never serves `server.js`, `package.json`, dotfiles (`.git`, `.htaccess`) or `assets/src/`.
+
+## Managing content
+- **`js/site-config.js`** holds everything that changes over time: social links, YouTube videos ("Conversations with Raj"), real operations photos ("Behind the Businesses"), media appearances and the GA4 ID. Sections stay hidden until their list has entries, so nothing empty or fake is ever shown. Bump the `?v=` on its script tag after editing.
+- **Insights**: `templates/article.html` is the article page (steps are inside the file). Until articles are published, Insights shows the six upcoming topics with no dates, and `insights.html` stays `noindex`.
+- **Contact form**: hidden until email delivery is configured. On the host, set these environment variables for the Node worker and restart it:
+  - `RESEND_API_KEY`: API key from resend.com (free tier is enough). Verify the `rajpaik.com` domain there first.
+  - `CONTACT_FROM`: e.g. `Raj Paik Website <website@rajpaik.com>` (must be on the verified domain).
+  - `CONTACT_TO`: optional, defaults to `hello@rajpaik.com`.
+  Spam protection: hidden honeypot field, minimum fill time, 5 messages per 10 minutes per IP, 16 KB body limit.
+- **Analytics**: set `analytics.ga4Id` in `js/site-config.js`. Visitors are asked for consent first, and GA loads only if they accept. Tracked events: `cta_click`, `venture_click`, `outbound_click`, `youtube_click`, `email_click`, `video_play`, `generate_lead`.
+- **Redirects**: `/ventures`, `/media`, `/contact`, `/ventures/admire-furniture`, `/ventures/digital-monarchy`, `/about`, `/insights` and `www.rajpaik.com` all 301 to the canonical pages (`server.js`, mirrored in `.htaccess`).
