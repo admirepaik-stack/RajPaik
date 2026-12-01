@@ -32,3 +32,6 @@
 </IfModule>
 
 AddType application/manifest+json .webmanifest
+
+# Branded error page (Netlify, Cloudflare Pages and GitHub Pages pick up 404.html automatically)
+ErrorDocument 404 /404.html

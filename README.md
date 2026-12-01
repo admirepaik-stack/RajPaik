@@ -48,3 +48,9 @@ Keep it that way:
 - New photos: add `srcset` sizes (400–1600w) and an accurate `sizes`, as the existing `<img class="stock">` tags do.
 - New local images: export an AVIF alongside the JPG/PNG and use `<picture>`, like the hero portrait and logo.
 - The `?v=` rule above still applies.
+
+## SEO
+- Every page has a unique title, description, canonical URL, Open Graph and Twitter tags (`assets/og-image.jpg`, source in `assets/src/og-card.html`).
+- Structured data (JSON-LD `@graph`): WebSite + Person on the homepage, ProfilePage on About, Organization + BreadcrumbList on each venture page, CollectionPage on Insights.
+- `robots.txt` and `sitemap.xml`. Insights is `noindex` until real articles are published; then remove the tag and add it to the sitemap.
+- `404.html` is a branded, `noindex` error page. Netlify, Cloudflare Pages and GitHub Pages use it automatically; Apache uses the `ErrorDocument` line in `.htaccess`.
