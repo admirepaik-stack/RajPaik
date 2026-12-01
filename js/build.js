@@ -55,13 +55,22 @@
     var stageImgs = [1, 2, 3, 4].map(function (k) { return mosaic.getAttribute('data-stage-' + k); });
     var tiles = [], cols = 0, rows = 0;
 
+    // Photos are fetched uncropped, in their own proportions, and cropped on screen
+    // (cover), so they are never squeezed. The width is picked for this screen: wide
+    // enough to stay sharp when a landscape photo is enlarged to cover a tall phone
+    // (cover width × device pixel ratio, capped at 2×), never more than that.
+    var FULL_W = (function () {
+      var need = Math.max(window.innerWidth, window.innerHeight * 1.5) * Math.min(window.devicePixelRatio || 1, 2);
+      return Math.min(3840, Math.max(1200, Math.ceil(need / 200) * 200)); // 200px steps keep the CDN cache warm
+    })();
     function sized(url) {
-      // The photo is fetched uncropped, in its own proportions, 3840px wide.
-      // Cropping happens on screen (cover), so it is never squeezed — and on a
-      // tall phone screen, where a landscape photo must be enlarged to fill the
-      // height, 3840px is what keeps it sharp (≈ 812px × 1.5 × 3x DPR).
       if (!/images\.unsplash\.com/.test(url)) return url;
-      return url.split('?')[0] + '?auto=format&fit=max&q=82&w=3840';
+      return url.split('?')[0] + '?auto=format&fit=max&q=80&w=' + FULL_W;
+    }
+    // ~3 KB blurred preview, shown instantly so a tile is never an empty black square
+    function tiny(url) {
+      if (!/images\.unsplash\.com/.test(url)) return url;
+      return url.split('?')[0] + '?auto=format&fit=max&q=40&w=64&blur=30';
     }
 
     // Natural aspect ratio of each stage photo (filled in once loaded)
@@ -95,16 +104,14 @@
       mosaic.innerHTML = '';
       mosaic.style.gridTemplateColumns = 'repeat(' + cols + ', 1fr)';
       mosaic.style.gridTemplateRows = 'repeat(' + rows + ', 1fr)';
-      var urls = stageImgs.map(sized);
       for (var y = 0; y < rows; y++) {
         for (var x = 0; x < cols; x++) {
           var tile = document.createElement('div');
           tile.className = 'tile';
-          var faces = urls.map(function (u, k) {
+          var faces = stageImgs.map(function (u, k) {
             var f = document.createElement('div');
             f.className = 'face face-' + (k + 1);
-            f.setAttribute('data-bg', u);
-            if (mediaReady) f.style.backgroundImage = 'url("' + u + '")';
+            if (bgFor[k]) f.style.backgroundImage = bgFor[k];
             tile.appendChild(f);
             return { el: f, last: -1 };
           });
@@ -120,37 +127,86 @@
       }
       layoutFaces();
     }
-    // 4K images are heavy: only fetch them once the visitor is ~1.5 screens away
-    var mediaReady = false;
-    function loadMedia() {
-      if (mediaReady) return;
-      mediaReady = true;
-      mosaic.querySelectorAll('.face').forEach(function (f) { f.style.backgroundImage = 'url("' + f.getAttribute('data-bg') + '")'; });
-      // learn each photo's true proportions, then re-crop
+    // Background for each stage: the blurred preview first, then the full photo layered
+    // on top of it once it has downloaded *and* decoded (so it never paints half-ready).
+    var bgFor = [null, null, null, null];
+    function applyStage(k) {
+      var faces = mosaic.querySelectorAll('.face-' + (k + 1));
+      for (var i = 0; i < faces.length; i++) faces[i].style.backgroundImage = bgFor[k];
+    }
+    function fetchImg(src, done) {
+      var im = new Image();
+      im.decoding = 'async';
+      im.onload = function () {
+        var go = function () { done(im); };
+        if (im.decode) im.decode().then(go, go); else go();
+      };
+      im.onerror = function () { done(null); };
+      im.src = src;
+    }
+    var finalImg = scene.querySelector('.build-final-img');
+    // 1) previews straight away (5 × ~3 KB); they also tell us each photo's proportions
+    var previewsStarted = false;
+    function loadPreviews() {
+      if (previewsStarted) return;
+      previewsStarted = true;
       stageImgs.forEach(function (src, k) {
-        var probe = new Image();
-        probe.onload = function () { aspects[k] = probe.naturalWidth / probe.naturalHeight; layoutFaces(); };
-        probe.src = sized(src);
+        fetchImg(tiny(src), function (im) {
+          if (!im) return;
+          aspects[k] = im.naturalWidth / im.naturalHeight;
+          if (!bgFor[k]) { bgFor[k] = 'url("' + tiny(src) + '")'; applyStage(k); }
+          layoutFaces();
+        });
       });
-      var fi = scene.querySelector('.build-final-img');
-      if (fi) fi.style.backgroundImage = 'url("' + sized(fi.getAttribute('data-src')) + '")';
+      if (finalImg) finalImg.style.backgroundImage = 'url("' + tiny(finalImg.getAttribute('data-src')) + '")';
+    }
+    // 2) full photos one after another, in the order they appear on scroll
+    var mediaStarted = false;
+    function loadMedia() {
+      if (mediaStarted) return;
+      mediaStarted = true;
+      var queue = stageImgs.map(function (src, k) { return { k: k, src: src }; });
+      if (finalImg) queue.push({ k: -1, src: finalImg.getAttribute('data-src') });
+      (function next() {
+        var item = queue.shift();
+        if (!item) return;
+        var full = sized(item.src);
+        fetchImg(full, function (im) {
+          if (im) {
+            if (item.k < 0) {
+              finalImg.style.backgroundImage = 'url("' + full + '"), url("' + tiny(item.src) + '")';
+            } else {
+              aspects[item.k] = im.naturalWidth / im.naturalHeight;
+              bgFor[item.k] = 'url("' + full + '"), url("' + tiny(item.src) + '")';
+              applyStage(item.k);
+              layoutFaces();
+            }
+          }
+          next();
+        });
+      })();
     }
     // build the 200-element mosaic when the browser is idle, not during first paint
-    var buildSoon = function () { buildMosaic(); if (typeof render === 'function') render(); };
+    var buildSoon = function () { buildMosaic(); loadPreviews(); if (typeof render === 'function') render(); };
     if ('requestIdleCallback' in window) requestIdleCallback(buildSoon, { timeout: 1500 }); else setTimeout(buildSoon, 300);
+    // Full photos start once the hero has finished loading (so they never compete with
+    // it), or earlier if the visitor is already scrolling toward the section.
+    var afterLoad = function (fn) { if (document.readyState === 'complete') setTimeout(fn, 0); else window.addEventListener('load', function () { setTimeout(fn, 0); }, { once: true }); };
+    afterLoad(loadMedia);
     if ('IntersectionObserver' in window) {
-      // never compete with the hero: wait for the page's own load to finish first
-      var afterLoad = function (fn) { if (document.readyState === 'complete') setTimeout(fn, 0); else window.addEventListener('load', function () { setTimeout(fn, 0); }, { once: true }); };
-      var mio = new IntersectionObserver(function (en) { if (en[0].isIntersecting) { mio.disconnect(); afterLoad(loadMedia); } }, { rootMargin: '150% 0px' });
+      var mio = new IntersectionObserver(function (en) { if (en[0].isIntersecting) { mio.disconnect(); loadPreviews(); loadMedia(); } }, { rootMargin: '60% 0px' });
       mio.observe(scene);
-    } else { loadMedia(); }
+    }
 
-    function renderMosaic(p) {
+    // pre: 0 when the section first peeks in at the bottom of the screen, 1 when it locks in place.
+    // The blueprint photo flips in during this approach, so the screen is never an empty black panel.
+    function renderMosaic(p, pre) {
       tiles.forEach(function (T) {
         var jit = Math.abs(T.j) * 0.03;
         T.faces.forEach(function (F, k) {
           var a = STAGE_AT[k] + T.d * 0.1 + jit;
           var t = easeOut(seg(p, a, a + 0.06));
+          if (k === 0) { var b = T.d * 0.45 + jit * 3; t = Math.max(t, easeOut(seg(pre, b, b + 0.4))); }
           var q = Math.round(t * 200) / 200;
           if (q === F.last) return;
           F.last = q;
@@ -199,13 +255,14 @@
     function render() {
       ticking = false;
       var p = clamp((window.scrollY - top) / span, 0, 1);
+      var pre = clamp((window.scrollY - top + vh) / vh, 0, 1);
       stage.style.setProperty('--p', p.toFixed(4));
 
       // 1. image mosaic flips through the stages
-      renderMosaic(p);
+      renderMosaic(p, pre);
 
       // intro copy fades as letters arrive
-      intro.style.opacity = (seg(p, 0, 0.06) * (1 - seg(p, 0.2, 0.3))).toFixed(3);
+      intro.style.opacity = (Math.max(seg(pre, 0.55, 0.95), seg(p, 0, 0.06)) * (1 - seg(p, 0.2, 0.3))).toFixed(3);
       intro.style.transform = 'translate3d(0,' + (-40 * seg(p, 0.2, 0.3)).toFixed(1) + 'px,0)';
 
       // finale timing (86% → 100% of the scene)
