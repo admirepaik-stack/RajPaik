@@ -54,3 +54,9 @@ Keep it that way:
 - Structured data (JSON-LD `@graph`): WebSite + Person on the homepage, ProfilePage on About, Organization + BreadcrumbList on each venture page, CollectionPage on Insights.
 - `robots.txt` and `sitemap.xml`. Insights is `noindex` until real articles are published; then remove the tag and add it to the sitemap.
 - `404.html` is a branded, `noindex` error page. Netlify, Cloudflare Pages and GitHub Pages use it automatically; Apache uses the `ErrorDocument` line in `.htaccess`.
+
+## Hosting with Node.js
+The site is static, but it also ships with a zero-dependency Node server for hosts that run a Node process.
+- Start command: `npm start` (runs `server.js`). Listens on `0.0.0.0`, port `$PORT` or `3000`.
+- Serves brotli/gzip-compressed files, the same cache and security headers as `_headers`, and `404.html` for missing pages.
+- Never serves `server.js`, `package.json`, dotfiles (`.git`, `.htaccess`) or `assets/src/`.
