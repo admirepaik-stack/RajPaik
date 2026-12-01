@@ -1137,3 +1137,41 @@ html[data-theme="light"] .cf-status[data-kind="error"] { color: #a2463c; }
 .about-copy .journey p, .prose .journey p, .journey p:first-of-type { font-family: var(--font-body); font-size: 15px; line-height: 1.6; letter-spacing: 0; font-weight: 400; color: var(--soft, #cfcdc7); max-width: 52ch; }
 .prose .journey h3, .about-copy .journey h3 { font-size: 19px; margin: 0 0 6px; }
 .prose .journey { margin-top: 56px; }
+
+/* =========================================================
+   Final refinement: three-topic editorial Insights, Media invitation,
+   softer section transitions and tighter hierarchy.
+   ========================================================= */
+/* Insights: three essays side by side */
+.topics.trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 clamp(24px, 3vw, 48px); border-top: 0; }
+.topics.trio .topic { display: flex; flex-direction: column; gap: 0; padding: 28px 0 32px; border-top: 1px solid var(--line); border-bottom: 0; transition: border-color .5s var(--ease); }
+.topics.trio .topic:hover { background: none; border-top-color: var(--ink); }
+.topics.trio .t-num { font-size: clamp(40px, 4vw, 56px); font-weight: 600; letter-spacing: -.03em; color: var(--charcoal); line-height: 1; padding: 0 0 26px; transition: color .5s var(--ease); color: #6A6A6F; }
+html[data-theme="light"] .topics.trio .t-num { color: #858179; }
+.topics.trio .topic:hover .t-num { color: var(--muted); }
+.topics.trio .t-body { flex: 1; }
+.topics.trio h3 { font-size: clamp(20px, 1.7vw, 24px); margin-bottom: 12px; }
+.topics.trio .t-status { align-self: flex-start; margin-top: 24px; }
+@media (max-width: 900px) { .topics.trio { grid-template-columns: 1fr; } .topics.trio .topic { padding: 24px 0 28px; } .topics.trio .t-num { font-size: 34px; padding-bottom: 16px; } .topics.trio .t-num { display: block; } }
+
+/* Media: invitation */
+.invite { display: grid; grid-template-columns: 5fr 7fr; gap: clamp(36px, 6vw, 96px); align-items: start; padding-top: clamp(32px, 4vw, 48px); border-top: 1px solid var(--line); }
+.invite[hidden] { display: none; }
+.invite-lead { font-family: var(--font-head); font-size: clamp(24px, 2.4vw, 32px); line-height: 1.25; letter-spacing: -.015em; color: var(--ink); margin: 0 0 16px; }
+.invite-copy > p:not(.invite-lead) { color: var(--muted); max-width: 42ch; margin: 0; }
+.invite-cta { display: flex; align-items: center; gap: 18px 28px; flex-wrap: wrap; margin-top: 32px; }
+.invite-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0 clamp(24px, 3vw, 40px); }
+.invite-list li { padding: 22px 0 24px; border-bottom: 1px solid var(--line); display: grid; gap: 6px; transition: border-color .5s var(--ease); }
+.invite-list li:hover { border-bottom-color: var(--ink); }
+.invite-list small { font-family: var(--font-head); font-size: 11px; letter-spacing: .2em; color: var(--muted); }
+.invite-list b { font-family: var(--font-head); font-weight: 600; font-size: 18px; color: var(--ink); }
+.invite-list span { color: var(--muted); font-size: 14px; }
+@media (max-width: 900px) { .invite { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { .invite-list { grid-template-columns: 1fr; } .invite-cta .btn { width: 100%; justify-content: center; } }
+
+/* Section transitions: alternate sections fade in and out of the base colour
+   instead of meeting it at a hard edge */
+.section-alt { background: linear-gradient(180deg, var(--bg) 0, var(--bg-2) clamp(72px, 9vw, 140px), var(--bg-2) calc(100% - clamp(72px, 9vw, 140px)), var(--bg) 100%); }
+.contact.section-alt { background: linear-gradient(180deg, var(--bg) 0, var(--bg-2) clamp(72px, 9vw, 140px)); }
+/* Hierarchy: a little more air between a section's heading block and its content on large screens */
+@media (min-width: 1100px) { .section-head { margin-bottom: clamp(64px, 6vw, 96px); } }

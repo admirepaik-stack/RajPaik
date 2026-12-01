@@ -101,8 +101,7 @@
       return '<a class="media-item" href="' + esc(safeUrl(m.url)) + '" target="_blank" rel="noopener"><span class="m-type">' + esc(m.type) + '</span>' +
         '<b>' + esc(m.title) + '</b><span class="m-meta">' + esc(m.outlet) + (when ? ' · ' + when : '') + '</span><span class="arr" aria-hidden="true">↗</span></a>';
     }).join('');
-    mList.hidden = false;
-    var empty = $('[data-media-empty]'); if (empty) empty.hidden = true;
+    mList.hidden = false; // the invitation below stays visible alongside real appearances
   }
 
   /* ---------- Contact form (shown only when the server can deliver email) ---------- */
