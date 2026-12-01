@@ -915,3 +915,20 @@ h1, h2, h3, .email-big { overflow-wrap: anywhere; }
 
 /* "Back to top" target — a real element at the top of the page (the nav is fixed, so it can't be scrolled to) */
 .top-anchor { position: absolute; top: 0; left: 0; width: 1px; height: 1px; pointer-events: none; }
+
+/* ---------- Profile details: 4-up venture facts, footer Follow column, contact social links ---------- */
+.facts { grid-template-columns: repeat(4, 1fr); }
+@media (min-width: 701px) and (max-width: 980px) {
+  .facts { grid-template-columns: 1fr 1fr; }
+  .facts div:nth-child(3) { padding-left: 0; border-left: 0; }
+  .facts div:nth-child(n+3) { border-top: 1px solid var(--line); }
+}
+.footer-top { grid-template-columns: 1.4fr 1fr 1fr 1fr; }
+@media (max-width: 760px) { .footer-top { grid-template-columns: 1fr 1fr; } }
+.social-row { display: flex; align-items: center; gap: 20px 28px; flex-wrap: wrap; margin-top: 40px; padding-top: 32px; border-top: 1px solid var(--line); }
+.social-row .label { margin: 0; }
+.social-links { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+.social-links a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 1px solid var(--line); border-radius: 999px; font-family: var(--font-head); font-size: 14px; color: var(--ink); transition: border-color .3s, background-color .3s; }
+.social-links a span { color: var(--muted); transition: transform .3s; }
+.social-links a:hover { border-color: var(--ink); }
+.social-links a:hover span { transform: translate(2px, -2px); }
