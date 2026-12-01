@@ -11,7 +11,19 @@
   if (reduce) return;
   root.classList.add('motion');
 
-  var lerp = function (a, b, t) { return a + (b - a) * t; };
+var lerp = function (a, b, t) { return a + (b - a) * t; };
+
+/* ---------- 0. Social icons draw themselves in when the row is seen ---------- */
+var srow = document.querySelector('.social-row');
+if (srow && 'IntersectionObserver' in window) {
+  var sio = new IntersectionObserver(function (es) {
+    if (!es[0].isIntersecting) return;
+    sio.disconnect();
+    srow.classList.add('draw');
+    setTimeout(function () { srow.classList.add('drawn'); }, 1900);
+  }, { threshold: 0.3 });
+  sio.observe(srow);
+} else if (srow) { srow.classList.add('drawn'); }
 
   /* ---------- 1. Scroll progress hairline ---------- */
   var bar = document.createElement('div');
@@ -178,8 +190,8 @@
   });
 
   /* ---------- 6. Magnetic buttons ---------- */
-  document.querySelectorAll('.btn, .burger, .filter').forEach(function (el) {
-    var strength = el.classList.contains('filter') ? 0.2 : 0.32;
+  document.querySelectorAll('.btn, .burger, .filter, .social-links a').forEach(function (el) {
+    var strength = el.classList.contains('filter') ? 0.2 : el.classList.contains('sl') ? 0.26 : 0.32;
     el.classList.add('magnetic');
     el.addEventListener('mousemove', function (e) {
       var r = el.getBoundingClientRect();

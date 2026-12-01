@@ -928,7 +928,77 @@ h1, h2, h3, .email-big { overflow-wrap: anywhere; }
 .social-row { display: flex; align-items: center; gap: 20px 28px; flex-wrap: wrap; margin-top: 40px; padding-top: 32px; border-top: 1px solid var(--line); }
 .social-row .label { margin: 0; }
 .social-links { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
-.social-links a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 1px solid var(--line); border-radius: 999px; font-family: var(--font-head); font-size: 14px; color: var(--ink); transition: border-color .3s, background-color .3s; }
-.social-links a span { color: var(--muted); transition: transform .3s; }
-.social-links a:hover { border-color: var(--ink); }
-.social-links a:hover span { transform: translate(2px, -2px); }
+
+/* ---------- Social links: icons + interaction ----------
+   Contact pills: icon strokes draw in on reveal and redraw on hover, an ink fill rises from below,
+   each network's icon has its own micro-motion, the arrow loops out and back in. */
+.social-links a.sl {
+  position: relative; isolation: isolate; overflow: hidden;
+  display: inline-flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 16px 0 12px;
+  border: 1px solid var(--line); border-radius: 999px; color: var(--ink);
+  font-family: var(--font-head); font-size: 14px; letter-spacing: .01em;
+  transition: transform .5s var(--ease), color .45s var(--ease), border-color .45s var(--ease);
+}
+.social-links a.sl::before {
+  content: ""; position: absolute; inset: -1px; z-index: -1; background: var(--ink);
+  border-radius: inherit; transform: translateY(101%); transition: transform .55s var(--ease);
+}
+.sl-ic { position: relative; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 8%, transparent); transition: background .45s var(--ease), transform .55s var(--ease); }
+.sl-svg, .fs-svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.sl-svg .f, .fs-svg .f { fill: currentColor; stroke: none; }
+.sl-arr { position: relative; display: inline-block; width: 1em; height: 1em; overflow: hidden; color: var(--muted); transition: color .45s var(--ease); }
+.sl-arr i { position: absolute; inset: 0; font-style: normal; line-height: 1; transition: transform .45s var(--ease); }
+.sl-arr i + i { transform: translate(-110%, 110%); }
+
+/* entrance: pills rise in sequence, icons draw themselves */
+.motion .social-links li { opacity: 0; transform: translateY(14px); transition: opacity .7s var(--ease), transform .7s var(--ease); }
+.motion .reveal.in .social-links li { opacity: 1; transform: none; }
+.social-links li:nth-child(2) { transition-delay: .08s; }
+.social-links li:nth-child(3) { transition-delay: .16s; }
+.social-links li:nth-child(4) { transition-delay: .24s; }
+.motion .sl-svg .d { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.motion .sl-svg .f { opacity: 0; transform: scale(0); transform-box: fill-box; transform-origin: center; }
+.motion .social-row.draw .sl-svg .d { animation: sl-draw 1.1s var(--ease) var(--d, .25s) both; }
+.motion .social-row.draw .sl-svg .f { animation: sl-pop .55s var(--ease) var(--df, 1s) both; }
+.motion .social-row.drawn .sl-svg .d { animation: none; stroke-dashoffset: 0; }
+.motion .social-row.drawn .sl-svg .f { animation: none; opacity: 1; transform: none; }
+.social-links li:nth-child(2) .sl-svg { --d: .33s; --df: 1.08s; }
+.social-links li:nth-child(3) .sl-svg { --d: .41s; --df: 1.16s; }
+.social-links li:nth-child(4) .sl-svg { --d: .49s; --df: 1.24s; }
+@keyframes sl-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes sl-pop { 0% { opacity: 0; transform: scale(0); } 70% { opacity: 1; transform: scale(1.35); } 100% { opacity: 1; transform: scale(1); } }
+
+/* hover / keyboard focus / touch press */
+.social-links a.sl:is(:hover, :focus-visible, :active) { color: var(--bg); border-color: var(--ink); }
+.social-links a.sl:is(:hover, :focus-visible, :active)::before { transform: none; }
+.social-links a.sl:is(:hover, :focus-visible, :active) .sl-ic { background: color-mix(in srgb, var(--bg) 12%, transparent); transform: rotate(-8deg) scale(1.08); }
+.social-links a.sl:is(:hover, :focus-visible, :active) .sl-arr { color: var(--bg); }
+.social-links a.sl:is(:hover, :focus-visible) .sl-arr i:first-child { transform: translate(110%, -110%); }
+.social-links a.sl:is(:hover, :focus-visible) .sl-arr i + i { transform: none; }
+.motion .social-row.drawn a.sl:is(:hover, :focus-visible) .sl-svg .d { animation: sl-redraw .8s var(--ease) both; }
+@keyframes sl-redraw { 0% { stroke-dashoffset: 0; } 45% { stroke-dashoffset: -1; } 46% { stroke-dashoffset: 1; } 100% { stroke-dashoffset: 0; } }
+/* per-network micro-motion */
+.sl-svg .f { transform-box: fill-box; transform-origin: center; }
+.sl-youtube:is(:hover, :focus-visible) .sl-svg .f { animation: sl-play 1s var(--ease) infinite !important; opacity: 1; }
+@keyframes sl-play { 0%, 100% { transform: translateX(0) scale(1); } 40% { transform: translateX(1.6px) scale(1.15); } }
+.sl-instagram:is(:hover, :focus-visible) .sl-svg .f { animation: sl-flash 1.2s ease-in-out infinite !important; opacity: 1; }
+@keyframes sl-flash { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.8); opacity: .35; } }
+.sl-linkedin:is(:hover, :focus-visible) .sl-svg .f { animation: sl-bounce .7s var(--ease) both !important; opacity: 1; }
+@keyframes sl-bounce { 0% { transform: translateY(0); } 40% { transform: translateY(-3px); } 70% { transform: translateY(.5px); } 100% { transform: none; } }
+.social-links a.sl-x:is(:hover, :focus-visible) .sl-ic { transform: rotate(90deg) scale(1.08); }
+.social-links a.sl:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+/* Footer: small icon beside each name; icon spins up and the label slides on hover */
+.footer ul.foot-social a.fs { display: inline-flex; align-items: center; gap: 10px; }
+.fs-svg { width: 15px; height: 15px; opacity: .7; transition: transform .5s var(--ease), opacity .3s var(--ease); }
+.fs span { transition: transform .45s var(--ease); }
+.footer ul.foot-social a.fs:is(:hover, :focus-visible) .fs-svg { opacity: 1; transform: translateY(-2px) rotate(-10deg) scale(1.18); }
+.footer ul.foot-social a.fs:is(:hover, :focus-visible) span { transform: translateX(3px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .social-links li, .sl-svg *, .sl-ic, .sl-arr i, .fs-svg, .fs span, .social-links a.sl::before { animation: none !important; transition: none !important; }
+  .motion .social-links li { opacity: 1; transform: none; }
+  .motion .sl-svg .d { stroke-dashoffset: 0; }
+  .motion .sl-svg .f { opacity: 1; transform: none; }
+}
+@media (max-width: 420px) { .social-links { gap: 8px; } .social-links a.sl { padding: 0 14px 0 10px; } }
