@@ -99,6 +99,18 @@ if (srow && 'IntersectionObserver' in window) {
   var lines = document.querySelectorAll('.hero-geo span');
   var bigger = document.querySelector('.bigger');
   var ticking = false;
+  // When the portrait stacks above the words (phones, small tablets), drifting it down while the
+  // words lift would make the two run into each other: the drift only runs side by side.
+  var stacked = false;
+  function checkStacked() {
+    stacked = !!portrait && getComputedStyle(portrait).order === '-1';
+    if (stacked) {
+      if (portrait) portrait.style.transform = '';
+      if (heroCopy) { heroCopy.style.transform = ''; heroCopy.style.opacity = ''; }
+    }
+  }
+  checkStacked();
+  window.addEventListener('resize', checkStacked, { passive: true });
 
   function onScroll() {
     var y = window.scrollY;
@@ -109,8 +121,8 @@ if (srow && 'IntersectionObserver' in window) {
     // Hero: portrait drifts slower, copy lifts and fades, geometry slides on the diagonal
     if (y < vh * 1.2) {
       var p = y / vh;
-      if (portrait) portrait.style.transform = 'translate3d(0,' + (y * 0.12) + 'px,0)';
-      if (heroCopy) { heroCopy.style.transform = 'translate3d(0,' + (y * -0.08) + 'px,0)'; heroCopy.style.opacity = String(Math.max(0, 1 - p * 1.1)); }
+      if (portrait && !stacked) portrait.style.transform = 'translate3d(0,' + (y * 0.12) + 'px,0)';
+      if (heroCopy && !stacked) { heroCopy.style.transform = 'translate3d(0,' + (y * -0.08) + 'px,0)'; heroCopy.style.opacity = String(Math.max(0, 1 - p * 1.1)); }
       if (plane) plane.style.transform = 'translate3d(' + (y * 0.06) + 'px,' + (y * 0.1) + 'px,0)';
       lines.forEach(function (l, i) { l.style.translate = (y * (0.15 + i * 0.08)) + 'px 0'; });
     }

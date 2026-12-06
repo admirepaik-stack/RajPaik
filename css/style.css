@@ -202,7 +202,7 @@ p { margin: 0 0 1.1em; }
 .focus ul, ul.focus { padding: 0; }
 .hero-ctas { display: flex; gap: 14px; flex-wrap: wrap; }
 
-.hero-portrait { position: relative; aspect-ratio: 4 / 5; width: 100%; max-width: 520px; justify-self: end; }
+.hero-portrait { margin: 0; position: relative; aspect-ratio: 4 / 5; width: 100%; max-width: 520px; justify-self: end; }
 .hero-portrait .slot { position: absolute; inset: 0; border-radius: var(--radius); }
 .hero-portrait .slot::after { content: ""; position: absolute; inset: 0; z-index: 2; background: linear-gradient(180deg, transparent 55%, rgba(8,9,11,.75)); pointer-events: none; }
 .hero-portrait .frame { position: absolute; inset: 18px -18px -18px 18px; border: 1px solid var(--line); border-radius: var(--radius); }
@@ -214,7 +214,7 @@ p { margin: 0 0 1.1em; }
 @media (max-width: 900px) {
   .hero { padding-top: calc(var(--nav-h) + 16px); }
   .hero .wrap { grid-template-columns: 1fr; }
-  .hero-portrait { order: -1; max-width: 420px; justify-self: start; aspect-ratio: 4 / 4.6; width: calc(100% - 18px); }
+  .hero-portrait { order: -1; max-width: 420px; justify-self: start; aspect-ratio: 4 / 4.6; width: calc(100% - 18px); margin-bottom: 18px; }
   .scroll-cue { display: none; }
 }
 @media (max-width: 520px) {
@@ -786,7 +786,7 @@ h1, h2, h3, .email-big { overflow-wrap: anywhere; }
 /* --- Tablets in portrait (721–900px): keep text and portrait side by side --- */
 @media (min-width: 721px) and (max-width: 900px) and (orientation: portrait) {
   .hero .wrap { grid-template-columns: 1.05fr .95fr; gap: 32px; }
-  .hero-portrait { order: 0; justify-self: end; aspect-ratio: 4 / 5; max-width: 420px; width: 100%; }
+  .hero-portrait { order: 0; justify-self: end; aspect-ratio: 4 / 5; max-width: 420px; width: 100%; margin-bottom: 0; }
   .focus { grid-template-columns: 1fr; }
   .focus li { flex-direction: row; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
   .focus li + li { padding-left: 0; border-left: 0; }
@@ -798,7 +798,7 @@ h1, h2, h3, .email-big { overflow-wrap: anywhere; }
   .nav.scrolled { height: 56px; }
   .hero { min-height: auto; padding: calc(var(--nav-h) + 18px) 0 36px; }
   .hero .wrap { grid-template-columns: 1.2fr .8fr; gap: 28px; align-items: start; }
-  .hero-portrait { order: 0; justify-self: end; aspect-ratio: 4 / 5; max-width: 300px; width: 100%; }
+  .hero-portrait { order: 0; justify-self: end; aspect-ratio: 4 / 5; max-width: 300px; width: 100%; margin-bottom: 0; }
   .hero h1.display { font-size: min(9vw, 19vh); }
   .hero-eyebrow { margin: 14px 0 16px; }
   .hero-tag { font-size: 18px; margin-bottom: 20px; }
